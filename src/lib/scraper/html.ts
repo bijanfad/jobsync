@@ -18,14 +18,18 @@ const NAMED_ENTITIES: Record<string, string> = {
   "&amp;": "&", // keep ampersand last so it does not undo other entities
 };
 
+// A code point that does not exist stays as written instead of throwing.
+const fromCodePoint = (code: number, entity: string) =>
+  code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+
 function decodeEntities(input: string): string {
   let out = input;
   // Numeric entities first (decimal + hex).
-  out = out.replace(/&#(\d+);/g, (_, code) =>
-    String.fromCodePoint(Number(code)),
+  out = out.replace(/&#(\d+);/g, (entity, code) =>
+    fromCodePoint(Number(code), entity),
   );
-  out = out.replace(/&#x([0-9a-fA-F]+);/g, (_, code) =>
-    String.fromCodePoint(parseInt(code, 16)),
+  out = out.replace(/&#x([0-9a-fA-F]+);/g, (entity, code) =>
+    fromCodePoint(parseInt(code, 16), entity),
   );
   for (const [entity, char] of Object.entries(NAMED_ENTITIES)) {
     out = out.split(entity).join(char);

@@ -15,7 +15,7 @@ stale_after: 2027-09-02
 
 It can add and correct jobs, add Question Bank entries, and save a job-match or resume review that it produced itself. JobSync runs a built-in MCP (Model Context Protocol) server, so a chat client such as Claude Desktop can write to your tracker without you switching to the app — paste a posting into your agent and ask it to add the job, and the company, title, location, source and tags resolve against your existing lists.
 
-Two things stay in your control. Every connection needs a personal access token you generate yourself, and each token is named — jobs it creates carry that name as their source, and an agent can only edit jobs that were created through MCP in the first place. Nothing an agent does can overwrite a job you curated in the app.
+Two things stay in your control. Every connection needs a personal access token you generate yourself, and each token is named — jobs it creates carry that name as their source, and `update_job` can only edit jobs that were created through MCP in the first place. `record_submission` can also mark a job you added yourself as Applied, but it only fills empty fields and adds notes: it never overwrites what you entered.
 
 JobSync runs no AI model on the MCP path. When the agent produces a match score or a resume review, it is the agent's own model doing the thinking; JobSync only hands over the material and stores the result.
 
@@ -26,6 +26,34 @@ Open the avatar menu at the bottom of the sidebar, choose **Settings**, then **M
 The dialog that follows shows the full token once and never again. Copy it before you close the dialog, along with the ready-made config snippet for your client. If you lose it, revoke the token and generate a new one.
 
 The same page shows your **Endpoint URL** at the top — it is your JobSync address with `/api/mcp` on the end — and lists every token you have, with its prefix, creation and expiry dates, last use and scopes. You can hold up to 10 tokens at a time.
+
+## How do I record applications automatically from Claude Code or Codex?
+
+Generate one token per client and set **Access** to **Record jobs, applications and outreach only**. Such a token can call just four tools: `save_job`, `record_submission`, `record_outreach`, and `list_application_documents`, which returns the titles and ids of your resumes and cover letters but not their text. Tokens made before this feature cannot record submissions; generate a new one.
+
+Run the Claude Code or Codex command from the token dialog. Codex reads the token from `JOBSYNC_TOKEN` each time it starts, so that variable has to be set in the environment Codex runs in.
+
+After a site confirms your application, the agent calls `record_submission`. It finds the saved job by URL, or by company and title, and marks it Applied; if there is none, it adds one. When several jobs could match it saves nothing and the agent asks you. It never moves an Interview, Offer or Rejected job back to Applied, and retrying is safe.
+
+To make the agent do this every time, add this to `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`:
+
+> When I share a job link, read the whole posting and save it with JobSync's `save_job`, including the source. If you cannot read it, ask me to paste the text. After a site confirms that a job application was submitted, call JobSync's `record_submission` once. Never record a draft, a failed attempt or an unconfirmed submission. When I have only messaged someone about a job, received a reply, or plan to apply, call `record_outreach` instead.
+
+## Can my agent save a job from a link I share?
+
+Yes, with `save_job`. Share a link from LinkedIn, StepStone or any other site and the agent reads the page and saves the full description, company, title, location, salary, job type, workplace, deadline and skills, as far as the posting states them. The source is detected from the link for known job boards. The job is saved as Draft; sharing the same job again, even through a different form of its link, adds only what is missing.
+
+JobSync does not open the page itself: the agent does. If a site needs a login or blocks the agent, paste the posting's text along with the link.
+
+## Can my agent track a job I have asked about but not applied to?
+
+Yes, with `record_outreach`. Tell the agent whom you wrote to, about which job, when, and what you asked. The job stays Draft and not applied, and its timeline gets a stage: *Contacted – waiting for reply*, *Reply received* or *Ready to apply*. The person is added to your contacts and linked to the job.
+
+Give a follow-up date to get a task for it; reporting a reply completes that task. A job that is already applied to, or closed, keeps its status, and the message is saved as a note.
+
+## Why can my agent not connect through my reverse proxy?
+
+If a reverse proxy puts Basic auth in front of JobSync, exempt exactly `/api/mcp`. Basic auth and MCP tokens both use the `Authorization` header, so they cannot be combined.
 
 ## How do I add the connector to Claude Desktop?
 

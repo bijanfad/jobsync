@@ -1,6 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { resolveMcpToken } from "@/lib/mcp/auth";
+import { canRecordSubmissions, isSubmissionsOnly } from "@/lib/mcp/scopes";
+import {
+  registerSubmissionTools,
+  SUBMISSION_INSTRUCTIONS,
+} from "@/lib/mcp/tools/submissionTools";
 import { MCP_TOOL_DESCRIPTIONS } from "@/lib/mcp/toolDescriptions";
 import {
   McpAddJobInputShape,
@@ -55,7 +60,15 @@ async function handler(req: Request): Promise<Response> {
 
   const { userId, tokenName } = auth;
 
-  const server = new McpServer({ name: "jobsync", version: "1.0.0" });
+  const canRecord = canRecordSubmissions(auth.scopes);
+  const server = new McpServer(
+    { name: "jobsync", version: "1.0.0" },
+    canRecord ? { instructions: SUBMISSION_INSTRUCTIONS } : undefined,
+  );
+
+  if (canRecord) registerSubmissionTools(server, userId, tokenName);
+  // Must stay ahead of the tools below: some of them have no scope gate.
+  if (isSubmissionsOnly(auth.scopes)) return respond(server, req);
 
   server.registerTool(
     "add_job",
@@ -256,6 +269,10 @@ async function handler(req: Request): Promise<Response> {
     },
   );
 
+  return respond(server, req);
+}
+
+async function respond(server: McpServer, req: Request): Promise<Response> {
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined, // stateless mode
     enableJsonResponse: true, // return plain JSON instead of SSE stream
