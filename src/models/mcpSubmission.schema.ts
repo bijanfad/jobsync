@@ -1,6 +1,16 @@
 import { z } from "zod";
+import { hasHiddenChars } from "@/lib/mcp/untrusted";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+// One line of visible text.
+export const oneLine = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine((v) => !hasHiddenChars(v), "must not contain control or invisible characters");
 
 // Input shape the MCP SDK turns into JSON schema, so no transforms here.
 export const McpRecordSubmissionInputShape = {
@@ -9,8 +19,8 @@ export const McpRecordSubmissionInputShape = {
     .describe(
       "Set true only after you saw the site confirm the application was received. Never for a draft, a failed attempt or an unconfirmed submission.",
     ),
-  company: z.string().trim().min(1).max(200),
-  jobTitle: z.string().trim().min(1).max(200),
+  company: oneLine(200),
+  jobTitle: oneLine(200),
   jobUrl: z
     .url({ protocol: /^https?$/ })
     .max(2000)
@@ -24,12 +34,8 @@ export const McpRecordSubmissionInputShape = {
     .describe(
       "The complete job posting text. Saved only when a new record is created; an existing description is never changed.",
     ),
-  location: z.string().trim().min(1).max(200).optional(),
-  source: z
-    .string()
-    .trim()
-    .min(1)
-    .max(200)
+  location: oneLine(200).optional(),
+  source: oneLine(200)
     .optional()
     .describe("Where you applied, e.g. 'LinkedIn' or 'company website'."),
   appliedDate: z
@@ -46,7 +52,7 @@ export const McpRecordSubmissionInputShape = {
     .min(1)
     .optional()
     .describe("Id of the cover letter that was sent, from list_application_documents."),
-  confirmationNumber: z.string().trim().min(1).max(200).optional(),
+  confirmationNumber: oneLine(200).optional(),
   notes: z
     .string()
     .trim()

@@ -1,5 +1,6 @@
 import MarkdownIt from "markdown-it";
 import prisma from "@/lib/db";
+import { quoted } from "@/lib/mcp/untrusted";
 import { APP_CONSTANTS } from "@/lib/constants";
 import { choiceMessage, findTarget, inUserQueue } from "@/lib/jobs/agentTarget";
 import { createJobRecord } from "@/lib/jobs/createJobRecord";
@@ -72,7 +73,7 @@ async function create(input: McpSaveJobInput, userId: string, tokenName: string)
     !input.jobType && "job type (assumed Full-time)",
   ].filter(Boolean);
   return (
-    `Saved "${title.label}" at "${company.label}" as Draft, not applied. Source: ${source.label} (id: ${job.id}).` +
+    `Saved ${quoted(title.label)} at ${quoted(company.label)} as Draft, not applied. Source: ${quoted(source.label)} (id: ${job.id}).` +
     (missing.length ? ` Not given: ${missing.join(", ")}.` : "")
   );
 }
@@ -126,7 +127,7 @@ async function fillGaps(jobId: string, input: McpSaveJobInput, userId: string) {
     done.push("accepted from discovered jobs");
   }
 
-  const name = `"${job.JobTitle.label}" at "${job.Company.label}", status ${job.Status.label} (id: ${job.id})`;
+  const name = `${quoted(job.JobTitle.label)} at ${quoted(job.Company.label)}, status ${job.Status.label} (id: ${job.id})`;
   if (done.length === 0) return `Already saved: ${name}. Nothing was missing.`;
   await prisma.job.update({ where: { id: jobId, userId }, data });
   return `Already saved: ${name}. Added what was missing: ${done.join(", ")}.`;

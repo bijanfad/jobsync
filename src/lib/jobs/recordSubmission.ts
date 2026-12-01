@@ -1,5 +1,6 @@
 import MarkdownIt from "markdown-it";
 import prisma from "@/lib/db";
+import { quoted } from "@/lib/mcp/untrusted";
 import { canonicalPostingUrl, resolveSourceLabel } from "@/lib/jobs/postingUrl";
 import { createJobRecord } from "@/lib/jobs/createJobRecord";
 import { classifyDescriptionCompleteness } from "@/lib/jobs/descriptionCompleteness";
@@ -55,14 +56,14 @@ async function recordSubmissionNow(
     return {
       outcome: "created",
       jobId,
-      message: `Recorded a new application: "${input.jobTitle}" at "${input.company}", status Applied (id: ${jobId}).`,
+      message: `Recorded a new application: ${quoted(input.jobTitle)} at ${quoted(input.company)}, status Applied (id: ${jobId}).`,
     };
   }
 
   const changes = await applyToExisting(found.job, input, userId);
   changes.done.push(...(await addNotes(found.job.id, input, userId)));
 
-  const name = `"${found.job.JobTitle.label}" at "${found.job.Company.label}" (id: ${found.job.id})`;
+  const name = `${quoted(found.job.JobTitle.label)} at ${quoted(found.job.Company.label)} (id: ${found.job.id})`;
   const kept = changes.kept.length ? ` Left unchanged: ${changes.kept.join("; ")}.` : "";
   return changes.done.length
     ? {

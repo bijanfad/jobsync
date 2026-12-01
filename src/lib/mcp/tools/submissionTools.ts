@@ -5,6 +5,7 @@ import { SubmissionInputError } from "@/lib/jobs/agentTarget";
 import { recordOutreach } from "@/lib/jobs/recordOutreach";
 import { saveJob } from "@/lib/jobs/saveJob";
 import { recordSubmission } from "@/lib/jobs/recordSubmission";
+import { untrustedJson } from "@/lib/mcp/untrusted";
 import { checkMcpRateLimit } from "@/lib/mcp/rate-limit";
 import {
   McpRecordOutreachInputShape,
@@ -121,7 +122,7 @@ export async function handleListApplicationDocuments(userId: string) {
       prisma.resume.findMany(query),
       prisma.coverLetter.findMany(query),
     ]);
-    return text(JSON.stringify({ resumes, coverLetters }, null, 2));
+    return text(untrustedJson({ resumes, coverLetters }));
   } catch (err) {
     console.error("list_application_documents failed:", err);
     return text("Could not list documents. Try again.", true);

@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { McpAddJobInputShape } from "./mcp.schema";
-import { McpRecordSubmissionInputShape } from "./mcpSubmission.schema";
+import { McpRecordSubmissionInputShape, oneLine } from "./mcpSubmission.schema";
 
 const { company, jobTitle, location, jobId, createNew } = McpRecordSubmissionInputShape;
-const { workplaceType, tags } = McpAddJobInputShape;
+const { workplaceType } = McpAddJobInputShape;
 
 export const McpSaveJobInputShape = {
   jobUrl: z
@@ -21,11 +21,7 @@ export const McpSaveJobInputShape = {
       "The complete posting text in its original language, as Markdown: tasks, requirements, benefits, contact. Never summarize, and never invent. If you cannot read the full page (login wall, blocked), do not guess: ask the user to paste the text.",
     ),
   location,
-  source: z
-    .string()
-    .trim()
-    .min(1)
-    .max(200)
+  source: oneLine(200)
     .optional()
     .describe(
       "The site the job was found on. Detected from the link for LinkedIn, StepStone, Indeed, XING and other known boards; state it for any other site, or when the user found the job somewhere other than the link.",
@@ -35,9 +31,9 @@ export const McpSaveJobInputShape = {
     .optional()
     .describe("Only if the posting states it."),
   workplaceType,
-  salaryRange: z.string().trim().min(1).max(200).optional().describe("Only if the posting states it."),
+  salaryRange: oneLine(200).optional().describe("Only if the posting states it."),
   dueDate: z.iso.date().optional().describe("Application deadline, only if stated (YYYY-MM-DD)."),
-  tags: tags.describe("Skills the posting asks for, at most 10."),
+  tags: z.array(oneLine(100)).max(50).optional().describe("Skills the posting asks for, at most 10."),
   jobId,
   createNew,
 };

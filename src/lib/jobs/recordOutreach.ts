@@ -1,5 +1,6 @@
 import MarkdownIt from "markdown-it";
 import prisma from "@/lib/db";
+import { quoted } from "@/lib/mcp/untrusted";
 import { normalizeJobUrl } from "@/lib/scraper/utils";
 import {
   choiceMessage,
@@ -60,7 +61,7 @@ export function recordOutreach(
     }
     if (input.followUpAt) await addFollowUp(job, input, userId, done);
 
-    const name = `"${job.JobTitle.label}" at "${job.Company.label}" (id: ${job.id})`;
+    const name = `${quoted(job.JobTitle.label)} at ${quoted(job.Company.label)} (id: ${job.id})`;
     const note = kept.length ? ` Note: ${kept.join("; ")}.` : "";
     return done.length
       ? `Recorded on ${name}: ${done.join("; ")}.${note}`
@@ -218,7 +219,11 @@ async function linkContact(
   const name = input.contactName!;
   const email = input.contactEmail;
   const linkedinUrl = input.contactLinkedinUrl && normalizeJobUrl(input.contactLinkedinUrl);
-  const sameText = (value: string) => ({ equals: value, mode: "insensitive" as const });
+  const sameText = (value: string) => ({
+    // Insensitive equals becomes ILIKE, where these are wildcards.
+    equals: value.replace(/[\\%_]/g, "\\$&"),
+    mode: "insensitive" as const,
+  });
 
   // A name alone is not identity, so it only counts within the same company,
   // and never against someone whose known email or profile differs.
@@ -242,7 +247,7 @@ async function linkContact(
     take: 2,
   });
   if (matches.length > 1) {
-    kept.push(`several contacts match "${name}", so none was linked`);
+    kept.push(`several contacts match ${quoted(name)}, so none was linked`);
     return;
   }
 
@@ -275,7 +280,7 @@ async function linkContact(
       },
     });
     contactId = contact.id;
-    done.push(`contact "${name}" added`);
+    done.push(`contact ${quoted(name)} added`);
   }
 
   // Any role counts as linked; the user may have corrected the role since.
@@ -286,7 +291,7 @@ async function linkContact(
   if (linked) return;
   const role = await resolveContactRole(input.contactRole ?? "Contact", userId);
   await prisma.jobContact.create({ data: { jobId: job.id, contactId, roleId: role.id } });
-  done.push(`"${match?.name ?? name}" linked to the job`);
+  done.push(`${quoted(match?.name ?? name)} linked to the job`);
 }
 
 // Tasks have no job relation, so the job id in the description is the link.

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { McpRecordSubmissionInputShape } from "./mcpSubmission.schema";
+import { McpRecordSubmissionInputShape, oneLine } from "./mcpSubmission.schema";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const { company, jobTitle, jobUrl, jobDescription, location, source, jobId, createNew } =
@@ -32,17 +32,13 @@ export const McpRecordOutreachInputShape = {
     .max(5_000)
     .optional()
     .describe("What was asked or answered, and through which channel. Plain text."),
-  contactName: z.string().trim().min(1).max(200).optional(),
+  contactName: oneLine(200).optional(),
   contactEmail: z.email().max(320).optional(),
   contactLinkedinUrl: z
     .url({ protocol: /^https$/, hostname: /^([a-z0-9-]+\.)?linkedin\.com$/ })
     .max(500)
     .optional(),
-  contactRole: z
-    .string()
-    .trim()
-    .min(1)
-    .max(100)
+  contactRole: oneLine(100)
     .optional()
     .describe("Their part in this job, e.g. 'Recruiter' or 'Hiring Manager'. Omit if unknown."),
   followUpDate: z.iso
