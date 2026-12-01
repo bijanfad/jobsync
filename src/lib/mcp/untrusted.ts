@@ -1,9 +1,25 @@
-// Control, line/paragraph separator and format (bidi, zero-width) characters:
-// they can fake new lines or reorder what is shown, and no name needs them.
-const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
-const HIDDEN_RUNS = new RegExp(`${HIDDEN.source}+`, "gu");
+import { decodeHtml } from "@/lib/scraper/html";
 
-export const hasHiddenChars = (value: string) => HIDDEN.test(value);
+// Characters that show nothing or reorder what is shown: control, separator,
+// format, and the "default ignorable" ones (fillers, variation selectors, tag
+// characters), plus the blank braille pattern. They can fake new lines or carry
+// text the user never sees.
+const HIDDEN =
+  /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u{2800}]/u;
+const HIDDEN_RUNS = new RegExp(`${HIDDEN.source}+`, "gu");
+// Emoji presentation: common in titles, harmless, stripped from replies anyway.
+const EMOJI_STYLE = /\u{FE0F}/gu;
+
+// Checks the decoded form too, because that is what resolve.ts stores.
+export function hasHiddenChars(value: string): boolean {
+  let decoded: string;
+  try {
+    decoded = decodeHtml(value);
+  } catch {
+    return true; // an entity for a code point that does not exist
+  }
+  return [value, decoded].some((v) => HIDDEN.test(v.replace(EMOJI_STYLE, "")));
+}
 
 const clean = (value: string) => value.replace(HIDDEN_RUNS, " ");
 
