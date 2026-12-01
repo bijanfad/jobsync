@@ -60,9 +60,13 @@ export interface TargetInput {
   createNew?: boolean;
 }
 
-export const companyKey = (label: string) =>
-  canonicalizeEntityValue(decodeHtml(label).trim(), { stripLegalSuffix: true });
-const titleKey = (label: string) => canonicalizeEntityValue(decodeHtml(label).trim());
+// For input, decoded the way resolve.ts does. Stored labels already are, and
+// decoding them again would compare something other than what was saved.
+const inputLabel = (label: string) => decodeHtml(label).trim();
+export const storedCompanyKey = (label: string) =>
+  canonicalizeEntityValue(label, { stripLegalSuffix: true });
+const companyKey = (label: string) => storedCompanyKey(inputLabel(label));
+const titleKey = (label: string) => canonicalizeEntityValue(inputLabel(label));
 const sameUrl = (a: string, b: string) =>
   jobDedupeKey({ url: canonicalPostingUrl(a) }) === jobDedupeKey({ url: canonicalPostingUrl(b) });
 
@@ -127,8 +131,8 @@ export async function findTarget(
     if (job) {
       // Some career sites use one URL for every opening.
       const related =
-        companyKey(job.Company.label) === companyKey(input.company) ||
-        titleKey(job.JobTitle.label) === titleKey(input.jobTitle);
+        storedCompanyKey(job.Company.label) === companyKey(input.company) ||
+        canonicalizeEntityValue(job.JobTitle.label) === titleKey(input.jobTitle);
       return related ? { kind: "job", job } : { kind: "choice", jobs: [job] };
     }
   }

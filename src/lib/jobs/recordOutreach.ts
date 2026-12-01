@@ -4,9 +4,9 @@ import { quoted } from "@/lib/mcp/untrusted";
 import { normalizeJobUrl } from "@/lib/scraper/utils";
 import {
   choiceMessage,
-  companyKey,
   findTarget,
   inUserQueue,
+  storedCompanyKey,
   type StoredJob,
 } from "@/lib/jobs/agentTarget";
 import { canonicalPostingUrl, resolveSourceLabel } from "@/lib/jobs/postingUrl";
@@ -235,7 +235,7 @@ async function linkContact(
         ...(linkedinUrl ? [{ linkedinUrl }] : []),
         {
           name: sameText(name),
-          Company: { value: companyKey(job.Company.label) },
+          Company: { value: storedCompanyKey(job.Company.label) },
           AND: [
             ...(email ? [{ OR: [{ email: null }, { email: sameText(email) }] }] : []),
             ...(linkedinUrl ? [{ OR: [{ linkedinUrl: null }, { linkedinUrl }] }] : []),

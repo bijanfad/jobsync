@@ -28,4 +28,14 @@ describe("hidden characters", () => {
     "accepts %s",
     (title) => expect(ok(title)).toBe(true),
   );
+
+  it.each([
+    ["only emoji selectors", cp(0xfe0f).repeat(3)],
+    ["selectors between letters", `a${cp(0xfe0f)}b`],
+    ["a run of selectors", `${cp(0x2615)}${cp(0xfe0f).repeat(4)}`],
+    ["a selector after a digit", `1${cp(0xfe0f)}`],
+    ["nested entities", "a&amp;amp;#8203;b"],
+    ["deeply nested entities", "a&" + "amp;".repeat(12) + "#8203;b"],
+    ["nested impossible entities", "a&amp;amp;#99999999;b"],
+  ])("rejects %s", (_name, title) => expect(ok(title)).toBe(false));
 });
