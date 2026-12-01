@@ -3,6 +3,7 @@
 import prisma from "@/lib/db";
 import { requireUser } from "./shared";
 import { handleError } from "@/lib/utils";
+import { MCP_TOKEN_ACCESS, type McpTokenAccess } from "@/lib/mcp/scopes";
 import { generateToken } from "@/lib/mcp/tokens";
 import { APP_CONSTANTS } from "@/lib/constants";
 
@@ -19,6 +20,7 @@ export interface PublicTokenMeta {
 export async function createMcpToken(input: {
   name: string;
   expiryDays: 30 | 90 | 365;
+  access?: McpTokenAccess;
 }): Promise<
   | { success: true; token: string; record: PublicTokenMeta }
   | { success: false; message: string }
@@ -34,6 +36,13 @@ export async function createMcpToken(input: {
       };
     }
 
+    // Callable from the browser, so an unknown value must not widen access.
+    const access = input.access ?? "full";
+    if (!Object.hasOwn(MCP_TOKEN_ACCESS, access)) {
+      return { success: false, message: "Unknown access level." };
+    }
+    const scopes = MCP_TOKEN_ACCESS[access];
+
     const { plaintext, hash, prefix } = generateToken();
     const expiresAt = new Date(Date.now() + input.expiryDays * 24 * 60 * 60 * 1000);
 
@@ -43,7 +52,7 @@ export async function createMcpToken(input: {
         name: input.name.trim(),
         tokenHash: hash,
         tokenPrefix: prefix,
-        scopes: JSON.stringify(["jobs:write", "questions:write", "resume:write"]),
+        scopes: JSON.stringify(scopes),
         expiresAt,
       },
     });

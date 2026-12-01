@@ -40,6 +40,7 @@ import {
   revokeMcpToken,
   type PublicTokenMeta,
 } from "@/actions/mcpToken.actions";
+import type { McpTokenAccess } from "@/lib/mcp/scopes";
 import { APP_CONSTANTS } from "@/lib/constants";
 import { format } from "date-fns";
 
@@ -111,9 +112,15 @@ function TokenRevealDialog({
     isInsecureNonLocalhost ? " --allow-http" : ""
   }`;
 
+  // The token goes through an env var: Codex reads it from there on every start,
+  // and neither command then puts it in the shell history.
+  const readToken = "read -rs JOBSYNC_TOKEN && export JOBSYNC_TOKEN";
+  const claudeCodeSnippet = `${readToken}\nclaude mcp add --transport http --scope user jobsync ${mcpUrl} --header "Authorization: Bearer $JOBSYNC_TOKEN"`;
+  const codexSnippet = `codex mcp add jobsync --url ${mcpUrl} --bearer-token-env-var JOBSYNC_TOKEN`;
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Token Created — Save It Now</DialogTitle>
           <DialogDescription>
@@ -130,6 +137,8 @@ function TokenRevealDialog({
           </div>
           <div className="space-y-3">
             <p className="text-xs font-medium text-muted-foreground">Client config snippets</p>
+            <CodeSnippet label="Claude Code (run, then paste the token)" code={claudeCodeSnippet} />
+            <CodeSnippet label="Codex (JOBSYNC_TOKEN must be set whenever Codex starts)" code={codexSnippet} />
             <CodeSnippet label="OpenClaw / Hermes (streamable-http)" code={ocSnippet} />
             <CodeSnippet label="Claude Desktop (via mcp-remote)" code={claudeSnippet} />
           </div>
@@ -153,6 +162,8 @@ export default function McpAccessSettings() {
   const [expiryDays, setExpiryDays] = useState<30 | 90 | 365>(
     APP_CONSTANTS.MCP_TOKEN_EXPIRY_DEFAULT_DAYS as 30 | 90 | 365,
   );
+
+  const [access, setAccess] = useState<McpTokenAccess>("full");
 
   const [revealedToken, setRevealedToken] = useState<{ token: string; name: string } | null>(null);
 
@@ -179,7 +190,7 @@ export default function McpAccessSettings() {
   const handleGenerate = async () => {
     if (!tokenName.trim()) return;
     setGenerating(true);
-    const result = await createMcpToken({ name: tokenName.trim(), expiryDays });
+    const result = await createMcpToken({ name: tokenName.trim(), expiryDays, access });
     setGenerating(false);
     if (!result.success) {
       toastError(result.message);
@@ -188,6 +199,7 @@ export default function McpAccessSettings() {
     setRevealedToken({ token: result.token, name: result.record.name });
     setShowGenerateDialog(false);
     setTokenName("");
+    setAccess("full");
     setExpiryDays(APP_CONSTANTS.MCP_TOKEN_EXPIRY_DEFAULT_DAYS as 30 | 90 | 365);
     await fetchTokens();
   };
@@ -310,6 +322,21 @@ export default function McpAccessSettings() {
                 onChange={(e) => setTokenName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="mcp-token-access">Access</Label>
+              <Select
+                value={access}
+                onValueChange={(v) => setAccess(v as McpTokenAccess)}
+              >
+                <SelectTrigger id="mcp-token-access">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="full">Full access</SelectItem>
+                  <SelectItem value="submissions">Record jobs, applications and outreach only</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <Label>Expires in</Label>
