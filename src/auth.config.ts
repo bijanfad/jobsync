@@ -17,8 +17,16 @@ export const authConfig = {
   },
   secret: process.env.AUTH_SECRET,
   callbacks: {
-    authorized({ auth, request: { nextUrl } }) {
+    authorized({ auth, request }) {
+      const { nextUrl } = request;
       const isLoggedIn = !!auth?.user;
+      // GET /api/jobs also takes an access token, which the route checks itself.
+      if (
+        nextUrl.pathname === "/api/jobs" &&
+        request.headers.get("authorization")?.startsWith("Bearer ")
+      ) {
+        return true;
+      }
       const isOnDashboard = nextUrl.pathname.startsWith("/dashboard");
       const isApiRoute = nextUrl.pathname.startsWith("/api");
 

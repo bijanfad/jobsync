@@ -11,6 +11,7 @@ import {
   McpReviewResumeInputShape,
   McpSaveResumeReviewInputShape,
 } from '../../src/models/mcp.schema';
+import { JobListApiInputShape } from '../../src/lib/jobs/jobListApi';
 
 // Same raw shapes route.ts hands the MCP SDK, so the model sees the parameter
 // schema and .describe() text the real server advertises. io:'input' keeps the
@@ -18,6 +19,7 @@ import {
 const SHAPES: Record<string, z.ZodRawShape> = {
   add_job: McpAddJobInputShape,
   find_job: McpFindJobInputShape,
+  list_jobs: JobListApiInputShape,
   update_job: McpUpdateJobInputShape,
   add_question: McpAddQuestionInputShape,
   save_match_result: McpSaveMatchResultInputShape,
