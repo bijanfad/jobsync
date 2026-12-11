@@ -54,7 +54,7 @@ describe("MCP submission access", () => {
 
   it("gives a full token every tool", async () => {
     auth.scopes = [...MCP_TOKEN_ACCESS.full];
-    expect(await toolNames()).toHaveLength(13);
+    expect(await toolNames()).toHaveLength(14);
   });
 
   it("does not widen tokens created before this feature", async () => {

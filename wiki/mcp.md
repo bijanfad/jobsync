@@ -53,7 +53,27 @@ Give a follow-up date to get a task for it; reporting a reply completes that tas
 
 ## Why can my agent not connect through my reverse proxy?
 
-If a reverse proxy puts Basic auth in front of JobSync, exempt exactly `/api/mcp`. Basic auth and MCP tokens both use the `Authorization` header, so they cannot be combined.
+If a reverse proxy puts Basic auth in front of JobSync, exempt exactly `/api/mcp` (and `/api/jobs`, if you use it). Basic auth and MCP tokens both use the `Authorization` header, so they cannot be combined. In Caddy:
+
+```
+myjobsync.example.com {
+    @protected not path /api/mcp /api/jobs
+    basic_auth @protected {
+        you $2a$...
+    }
+    reverse_proxy 127.0.0.1:3737
+}
+```
+
+## Can I fetch my job list from a script?
+
+Yes. `GET /api/jobs` returns your saved jobs as JSON, newest first. Send a full-access token from **Settings → MCP Access**:
+
+```
+curl -H "Authorization: Bearer YOUR_TOKEN" "https://myjobsync.example.com/api/jobs?limit=100"
+```
+
+The reply has `total`, `offset`, `limit` and `jobs`. Optional query parameters: `status` (e.g. `applied`), `search`, `minScore` (0–100), `since` (`YYYY-MM-DD`), `includeDismissed=true`, `includeDescription=true`, `limit` (up to 200, default 50) and `offset` for the next page. Signed in to JobSync in your browser, opening `/api/jobs` works without a token.
 
 ## How do I add the connector to Claude Desktop?
 
@@ -99,7 +119,9 @@ Both snippets are shown in the token dialog with your real URL and token already
 
 ## Which tools does a connected agent get?
 
-Nine, all of them writes to your own data:
+Ten. One reads your job list; the others write to your own data:
+
+- **list_jobs** — lists your saved jobs, newest first, with title, company, location, status, link, match score and tags. It can filter by status, text, minimum match score and date added, page through a long list, and include the full descriptions when asked.
 
 - **add_job** — adds a job, resolving or creating company, title, location, source and tags by name, and reporting back what it matched versus created. If the agent sends no due date, the job gets one three days from today, the same as the Add Job form.
 - **add_jobs_batch** — the same thing for up to 10 jobs in one call, for a scheduled run.
